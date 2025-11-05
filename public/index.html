@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>URL Shortener Microservice</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background: linear-gradient(120deg, #fef6f9, #f7f9fb);
+      min-height: 100vh;
+    }
+  </style>
+</head>
+<body class="flex items-center justify-center p-6">
+  <main class="max-w-lg w-full">
+    <div class="bg-white/90 backdrop-blur-md border border-gray-100 shadow-md rounded-2xl p-8">
+      <h1 class="text-2xl font-semibold text-gray-800 mb-3">URL Shortener Microservice</h1>
+      <p class="text-gray-600 mb-6">
+        Enter a valid URL (<code class="bg-gray-100 px-1 rounded">https://example.com</code>) to get its shortened version
+      </p>
+
+      <form id="shorten-form" class="flex gap-3 mb-4">
+        <input id="url-input" name="url" type="url"
+          placeholder="https://example.com"
+          required
+          class="flex-1 px-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-pink-200">
+        <button
+          type="submit"
+          class="px-4 py-2 rounded-lg bg-pink-300 hover:bg-pink-400 text-gray-800 font-medium transition">
+          Shorten
+        </button>
+      </form>
+
+      <div id="result" class="mt-4"></div>
+
+      <hr class="my-6 border-gray-100" />
+
+      <section class="text-sm text-gray-600 space-y-1">
+        <p><strong>API Endpoints</strong></p>
+        <p><code class="bg-gray-100 px-1 rounded">POST /api/shorturl</code> → kirim field <code>url</code></p>
+        <p><code class="bg-gray-100 px-1 rounded">GET /api/shorturl/:short</code> → redirect ke URL asli</p>
+      </section>
+
+      <footer class="mt-6 text-xs text-gray-500 text-right">
+        Built by <span class="font-medium text-pink-500">faidmaya</span>
+      </footer>
+    </div>
+  </main>
+
+  <script>
+    const form = document.getElementById('shorten-form');
+    const result = document.getElementById('result');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const url = document.getElementById('url-input').value.trim();
+      if (!url) return;
+
+      result.innerHTML = '<p class="text-gray-500">Processing...</p>';
+
+      try {
+        const res = await fetch('/api/shorturl', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({ url })
+        });
+
+        const data = await res.json();
+
+        if (data.error) {
+          result.innerHTML = `<p class="text-sm text-red-600">Error: ${data.error}</p>`;
+        } else {
+          const shortUrl = `${window.location.origin}/api/shorturl/${data.short_url}`;
+          result.innerHTML = `
+            <div class="bg-gray-50 p-3 rounded-lg border border-gray-100">
+              <p class="text-sm text-gray-700"><strong>Original:</strong> <a href="${data.original_url}" target="_blank" class="text-pink-500 underline">${data.original_url}</a></p>
+              <p class="text-sm text-gray-700 mt-1"><strong>Short URL:</strong> <a href="${shortUrl}" target="_blank" class="text-pink-500 underline">${shortUrl}</a></p>
+            </div>
+          `;
+        }
+      } catch (err) {
+        result.innerHTML = `<p class="text-sm text-red-600">Unexpected error</p>`;
+        console.error(err);
+      }
+    });
+  </script>
+</body>
+</html>
